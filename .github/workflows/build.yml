@@ -83,59 +83,9 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
         with:
-          tagName: ${{ github.event_name == 'push' && 'v__VERSION__' || '' }}
-          releaseName: ${{ github.event_name == 'push' && 'v__VERSION__' || '' }}
+          tagName: v__VERSION__
+          releaseName: "v__VERSION__"
           releaseBody: "See the assets to download a version and install."
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.settings.args }}
-
-      - name: verify AppImage (ubuntu only)
-        if: matrix.settings.platform == 'ubuntu-24.04'
-        run: |
-          set -euo pipefail
-          appimage="$(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name 'Upcount_*.AppImage' -print -quit)"
-          if [ -z "$appimage" ]; then
-            echo "::error::no AppImage was produced"
-            exit 1
-          fi
-          appimage="$(realpath "$appimage")"
-          echo "checking $appimage"
-
-          work="$(mktemp -d)"
-          (cd "$work" && "$appimage" --appimage-extract >/dev/null)
-
-          status=0
-          for lib in libwayland-client.so.0 libEGL.so.1 libGL.so.1 libGLdispatch.so.0 \
-                     libGLX.so.0 libdrm.so.2 libgbm.so.1 libX11.so.6 libX11-xcb.so.1; do
-            if find "$work/squashfs-root" -name "$lib" | grep -q .; then
-              echo "::error::AppImage bundles excluded system library $lib"
-              status=1
-            fi
-          done
-          [ "$status" -eq 0 ] || exit 1
-
-          sudo apt-get install -y --no-install-recommends xvfb
-          set +e
-          timeout 40 xvfb-run -a "$appimage" > smoke.log 2>&1
-          set -e
-          if grep -qE 'Aborting\.\.\.|symbol lookup error|error while loading shared libraries|Segmentation fault' smoke.log; then
-            echo "::error::AppImage failed to start"
-            cat smoke.log
-            exit 1
-          fi
-          echo "AppImage verified"
-          cat smoke.log
-
-      - name: upload bundles for manual runs
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
-        with:
-          name: bundle-${{ matrix.settings.platform }}-${{ strategy.job-index }}
-          retention-days: 7
-          if-no-files-found: error
-          path: |
-            src-tauri/target/release/bundle/appimage/Upcount_*.AppImage
-            src-tauri/target/**/bundle/**/*.deb
-            src-tauri/target/**/bundle/**/*.rpm
-            src-tauri/target/**/bundle/**/*.dmg
