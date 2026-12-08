@@ -5,6 +5,15 @@ All notable changes to Upcount will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-beta.25] - 2026-12-08
+
+### Fixed
+- AppImage crash with `EGL_BAD_PARAMETER` on distros with Mesa 25+ (Ubuntu 26.04+, Fedora 44, recent Manjaro): the AppImage no longer bundles `libwayland-client` (#180, #216)
+
+### Changed
+- Updated Tauri CLI to 2.13 (#219)
+- Linux only: no macOS builds in this release, macOS users stay on 2.0.0-beta.24 (#217)
+
 ## [2.0.0-beta.24] - 2026-05-18
 
 ### Fixed
