@@ -83,9 +83,6 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
         with:
-          # Publish only for tag pushes. A manual (workflow_dispatch) run builds without
-          # touching any release, so a bundle can be verified before a version is tagged;
-          # otherwise it would overwrite the assets of the release tauri.conf.json names.
           tagName: ${{ github.event_name == 'push' && 'v__VERSION__' || '' }}
           releaseName: ${{ github.event_name == 'push' && 'v__VERSION__' || '' }}
           releaseBody: "See the assets to download a version and install."
@@ -93,9 +90,6 @@ jobs:
           prerelease: false
           args: ${{ matrix.settings.args }}
 
-      # Guards against shipping a broken AppImage again (#180). Since Tauri CLI 2.12 the
-      # bundler uses a linuxdeploy whose excludelist leaves out libwayland-client
-      # (tauri-apps/tauri#16062); this check catches it if that ever regresses.
       - name: verify AppImage (ubuntu only)
         if: matrix.settings.platform == 'ubuntu-24.04'
         run: |
@@ -111,8 +105,6 @@ jobs:
           work="$(mktemp -d)"
           (cd "$work" && "$appimage" --appimage-extract >/dev/null)
 
-          # 1. Driver-coupled system libraries must come from the user's system, never
-          #    the runner. A bundled libwayland-client 1.22 is what broke EGL on Mesa 25+.
           status=0
           for lib in libwayland-client.so.0 libEGL.so.1 libGL.so.1 libGLdispatch.so.0 \
                      libGLX.so.0 libdrm.so.2 libgbm.so.1 libX11.so.6 libX11-xcb.so.1; do
@@ -123,8 +115,6 @@ jobs:
           done
           [ "$status" -eq 0 ] || exit 1
 
-          # 2. Smoke test. The runner has no GPU, so this only asserts the app does not
-          #    die on a load, link or abort failure, not that it renders.
           sudo apt-get install -y --no-install-recommends xvfb
           set +e
           timeout 40 xvfb-run -a "$appimage" > smoke.log 2>&1
