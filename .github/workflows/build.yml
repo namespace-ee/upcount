@@ -94,7 +94,7 @@ jobs:
         if: matrix.settings.platform == 'ubuntu-24.04'
         run: |
           set -euo pipefail
-          appimage="$(find src-tauri/target -name '*.AppImage' -print -quit)"
+          appimage="$(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name 'Upcount_*.AppImage' -print -quit)"
           if [ -z "$appimage" ]; then
             echo "::error::no AppImage was produced"
             exit 1
@@ -135,7 +135,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
           path: |
-            src-tauri/target/**/bundle/**/*.AppImage
+            src-tauri/target/release/bundle/appimage/Upcount_*.AppImage
             src-tauri/target/**/bundle/**/*.deb
             src-tauri/target/**/bundle/**/*.rpm
             src-tauri/target/**/bundle/**/*.dmg
